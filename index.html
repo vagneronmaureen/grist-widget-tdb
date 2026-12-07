@@ -156,10 +156,10 @@ h2.sec { font-size: 1rem; margin: 4px 0 8px 0; }
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <script>
 // Version affichée en bas du widget : à incrémenter à chaque modification
-var VERSION = { num: "1.12.0", date: "30/11/2026" };
+var VERSION = { num: "1.12.1", date: "07/12/2026" };
 
 var COL = {
-  produit: "Produit", homolDeb: "Debut_de_validite_d_homologation", users: "Volumetrie_utilisateurs_par_an", typo: "Typologie_d_application", dir: "Direction_metier", statut: "Statut_actuel", dept: "Departement_new", crit: "Criticite",
+  produit: "Produit", homolDeb: "Debut_de_validite_d_homologation", users: "Volumetrie_utilisateurs_par_an", typo: "Typologie_d_application", dir: "Direction_metier", statut: "Statut_actuel", dept: "Entite", crit: "Criticite",
   strat: "Produit_strategique", compl: "Taux_de_completion", maj: "Date_de_derniere_mise_a_jour",
   majAlt: "Date_de_mise_a_jour", vides: "Nombre_de_champs_critiques_vides",
   homol: "Statut_d_homologation_de_securite", homolFin: "Fin_de_validite_d_homologation",
@@ -299,7 +299,8 @@ function etudeActive(r) { var e = etu(r); return e !== null && e.active; }
 // Statut consolidé : la table des études prime sur la fiche produit, sauf qu'un produit homologué le reste pendant sa réhomologation
 function homolC(r) {
   var s = homolS(r), e = etu(r), base = "";
-  if (s === "homologuee") { base = "Homologuée"; }
+  // « Ré-homologation en cours » : le produit reste homologué (compté dans « dont en cours de réhomologation »)
+  if (s === "homologuee" || reHomolS(r)) { base = "Homologuée"; }
   else if (s === "homologation en cours") { base = "En cours d'homologation"; }
   else if (s === "analyse de risques uniquement") { base = "Analyse de risques uniquement"; }
   else if (s.indexOf("homologation non engagee") === 0) { base = "Non engagée"; }
@@ -309,7 +310,8 @@ function homolC(r) {
   if (e.active) { return /lancer|demand/i.test(norm(e.statut)) ? "À lancer" : "En cours d'homologation"; }
   return base;
 }
-function rehomol(r) { return homolC(r) === "Homologuée" && etudeActive(r); }
+function reHomolS(r) { return /^re-?homologation en cours/.test(homolS(r)); }
+function rehomol(r) { return homolC(r) === "Homologuée" && (etudeActive(r) || reHomolS(r)); }
 // Date de fin : la plus récente entre la fiche produit et la dernière étude homologuée
 function finC(r) {
   var a = toDate(r[COL.homolFin]), e = etu(r), b = e && e.fin ? toDate(e.fin) : null;
@@ -583,7 +585,7 @@ function actif(fn) { return function (r) { return isActive(r) && fn(r); }; }
 function isC(v) { return actif(function (r) { return homolC(r) === v; }); }
 function avecEtude(rs) { var n = cnt(rs, etudeActive); return n ? "dont " + n + " avec étude en cours" : ""; }
 var TIP_C = "Statut consolidé : la dernière étude de la table Études d'homologation prime sur la fiche produit. " +
-  "Un produit homologué qui fait l'objet d'une nouvelle étude reste compté comme homologué.";
+  "Un produit homologué qui fait l'objet d'une nouvelle étude, ou au statut « Ré-homologation en cours », reste compté comme homologué.";
 var TIP_E = "Date de fin la plus récente entre la fiche produit et la dernière étude homologuée.\n" +
   "Étude en cours : étude demandée, à lancer, en cours ou en finalisation.";
 function vHomol(rows) {
