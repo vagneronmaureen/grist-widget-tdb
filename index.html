@@ -156,7 +156,7 @@ h2.sec { font-size: 1rem; margin: 4px 0 8px 0; }
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <script>
 // Version affichée en bas du widget : à incrémenter à chaque modification
-var VERSION = { num: "1.13.0", date: "08/12/2026" };
+var VERSION = { num: "1.13.1", date: "11/12/2026" };
 
 var COL = {
   produit: "Produit", homolDeb: "Debut_de_validite_d_homologation", users: "Volumetrie_utilisateurs_par_an", typo: "Typologie_d_application", dir: "Direction_metier", statut: "Statut_actuel", dept: "Entite", crit: "Criticite",
@@ -569,7 +569,9 @@ function vDirection(rows) {
   return kpis(rows, [["Produits dans la sélection", rows.length], ["Directions métier", nb], ["Produits sans direction renseignée", mkF(COL.dir), 1], ["Complétion moyenne", avgC(rows)]]) +
     '<div class="cols">' + bars("Produits par direction métier", rows, dirs) + bars("Critiques ou essentiels par direction", sel(isCrit, rows), dirs) + "</div>";
 }
-function joursRest(r) { var d = finC(r); return d === null ? null : Math.round((d - new Date()) / 86400000); }
+// Jours calendaires restants : comparaison à minuit aujourd'hui (et non à l'heure courante), pour un résultat stable dans la journée
+// 0 = fin de validité aujourd'hui (pas encore expirée) ; même convention que le widget Nombre « dans les N prochains jours »
+function joursRest(r) { var d = finC(r), n = new Date(); if (d === null) { return null; } n = new Date(n.getFullYear(), n.getMonth(), n.getDate()); return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - n) / 86400000); }
 function expir(r) { var j = joursRest(r); return j !== null && j < 0; }
 function ech(a, b) { return function (r) { var j = joursRest(r); return j !== null && j > a && j <= b; }; }
 function tranche(r) {
